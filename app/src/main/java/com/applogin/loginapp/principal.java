@@ -3,10 +3,14 @@ package com.applogin.loginapp;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
+import android.app.AlertDialog;
+import android.content.Intent;
 import android.util.Log;
 import android.widget.Button;
 import android.os.Bundle;
+import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.Task;
@@ -34,7 +38,20 @@ public class principal extends AppCompatActivity {
             cerrarSesion();
             onBackPressed();
         });
+
+        Button btnBorrar = findViewById(R.id.btnBorrar);
+        btnBorrar.setOnClickListener(view -> {
+            borrarUsuario();
+        });
+
+        Button btnAct = findViewById(R.id.btnActualizar);
+        btnAct.setOnClickListener(view -> {
+            Intent intent = new Intent(principal.this,Actualizar.class);
+            startActivity(intent);
+        });
     }
+
+
     public void cerrarSesion(){
         FirebaseAuth.getInstance().signOut();
     }
@@ -81,5 +98,58 @@ public class principal extends AppCompatActivity {
                         }
                     }
                 });
+    }
+    private void borrarUsuario() {
+        new AlertDialog.Builder(this)
+                .setTitle("Confirmar eliminación")
+                .setMessage("¿Está seguro de que desea borrar su usuario?")
+                .setPositiveButton("Sí", (dialog, which) -> {
+                    // Pedir correo
+                    final EditText inputCorreo = new EditText(this);
+                    inputCorreo.setHint("Ingrese su correo registrado");
+
+                    new AlertDialog.Builder(this)
+                            .setTitle("Confirmar usuario")
+                            .setMessage("Por favor, ingrese su correo para confirmar la eliminación:")
+                            .setView(inputCorreo)
+                            .setPositiveButton("Borrar", (dialog2, which2) -> {
+                                String correoIngresado = inputCorreo.getText().toString().trim();
+
+                                if (!correoIngresado.isEmpty()) {
+                                    // Buscar y eliminar por correo
+                                    db.collection("usuarios")
+                                            .whereEqualTo("Correo", correoIngresado)
+                                            .get()
+                                            .addOnCompleteListener(task -> {
+                                                if (task.isSuccessful() && !task.getResult().isEmpty()) {
+                                                    for (QueryDocumentSnapshot document : task.getResult()) {
+                                                        db.collection("usuarios")
+                                                                .document(document.getId())
+                                                                .delete()
+                                                                .addOnSuccessListener(aVoid -> {
+                                                                    Toast.makeText(this, "Usuario eliminado correctamente", Toast.LENGTH_SHORT).show();
+                                                                    verUsuario(); // Actualizar vista
+                                                                    Intent intent = new Intent(principal.this,MainActivity.class);
+                                                                    startActivity(intent);
+                                                                })
+                                                                .addOnFailureListener(e ->
+                                                                        Toast.makeText(this, "Error al eliminar usuario", Toast.LENGTH_SHORT).show()
+                                                                );
+                                                    }
+                                                } else {
+                                                    Toast.makeText(this, "No se encontró un usuario con ese correo", Toast.LENGTH_SHORT).show();
+                                                }
+                                            });
+                                } else {
+                                    Toast.makeText(this, "Debe ingresar un correo válido", Toast.LENGTH_SHORT).show();
+                                }
+
+                            })
+                            .setNegativeButton("Cancelar", null)
+                            .show();
+
+                })
+                .setNegativeButton("No", null)
+                .show();
     }
 }

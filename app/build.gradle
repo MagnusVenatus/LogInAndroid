@@ -32,6 +32,7 @@ android {
 dependencies {
     implementation("com.google.firebase:firebase-crashlytics-ndk")
 
+    implementation'com.google.firebase:firebase-messaging'
     implementation platform('com.google.firebase:firebase-bom:31.0.0')
     implementation'com.google.firebase:firebase-analytics'
     implementation'com.google.firebase:firebase-auth'
