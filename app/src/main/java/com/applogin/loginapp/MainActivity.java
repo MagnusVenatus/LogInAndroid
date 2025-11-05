@@ -23,15 +23,6 @@ public class MainActivity extends AppCompatActivity {
     private FirebaseAuth mAuth;
     private  static  final  String TAG = "EmailPassword";
     @Override
-    public void onStart(){
-        super.onStart();
-        FirebaseUser currentUser = mAuth.getCurrentUser();
-        if(currentUser != null){
-            reload();
-        }
-    }
-    private void updateUI(FirebaseUser user){}
-    private  void reload(){}
 
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -69,14 +60,12 @@ public class MainActivity extends AppCompatActivity {
                         if (task.isSuccessful()){
                             Log.d(TAG,"signInWithEmail:success");
                             FirebaseUser user = mAuth.getCurrentUser();
-                            updateUI(user);
                             Intent intent = new Intent(MainActivity.this,principal.class);
                             startActivity(intent);
                         } else {
                             Log.w(TAG,"signInWithEmail:failure",task.getException());
                             Toast.makeText(MainActivity.this,"Credenciales Incorrectas",
                                     Toast.LENGTH_LONG).show();
-                            updateUI(null);
                         }
                     }
 

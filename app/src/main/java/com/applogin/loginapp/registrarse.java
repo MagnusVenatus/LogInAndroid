@@ -21,8 +21,6 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FirebaseFirestore;
 
-import android.os.Bundle;
-
 import java.util.HashMap;
 import java.util.Map;
 
@@ -33,18 +31,30 @@ public class registrarse extends AppCompatActivity {
     private static final String TAG = "EmailPassword";
 
     @Override
-    public void onStart(){
-        super.onStart();
-        FirebaseUser currentUser = oFirebaseAuth.getCurrentUser();
-        if(currentUser != null){
-            reload();
-        }
-    }
-    private void reload(){}
 
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_registrarse);
+        oFirebaseAnalytics = FirebaseAnalytics.getInstance(this);
+        Bundle bundle = new Bundle();
+        bundle.putString("Mensaje", "Entro_al_Registro");
+        oFirebaseAnalytics.logEvent("Formulario_registro", bundle);
+        this.setTitle("Formulario Registro");
+
+        oFirebaseAuth = FirebaseAuth.getInstance();
+        Button btnReg = findViewById(R.id.btnRegistrar);
+
+        btnReg.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View view) {
+                crearRegistro();
+                crearUsuario();
+            }
+        });
+
+}
     private void crearRegistro () {
         EditText correo1 = findViewById(R.id.txtRcorreo);
-        EditText pass1 = findViewById(R.id.txtClave);
+        EditText pass1 = findViewById(R.id.txtRclave);
         oFirebaseAuth.createUserWithEmailAndPassword(String.valueOf(correo1.getText()), String.valueOf(pass1.getText()))
                 .addOnCompleteListener(registrarse.this, new OnCompleteListener<AuthResult>() {
                     @Override
@@ -98,24 +108,4 @@ public class registrarse extends AppCompatActivity {
                     }
                 });
     }
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_registrarse);
-        oFirebaseAnalytics = FirebaseAnalytics.getInstance(this);
-        Bundle bundle = new Bundle();
-        bundle.putString("Mensaje", "Entro_al_Registro");
-        oFirebaseAnalytics.logEvent("Formulario_registro", bundle);
-        this.setTitle("Formulario Registro");
-
-        oFirebaseAuth = FirebaseAuth.getInstance();
-        Button btnReg = findViewById(R.id.btnRegistrar);
-
-        btnReg.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View view) {
-                crearRegistro();
-                crearUsuario();
-            }
-        });
-
-
-}}
+}

@@ -17,25 +17,14 @@
         app:layout_constraintStart_toStartOf="@+id/txtRrut"
         app:layout_constraintTop_toBottomOf="@+id/txtRrut" />
 
-    <EditText
-        android:id="@+id/txtRclave"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="35dp"
-        android:ems="10"
-        android:hint="Ingrese Contraseña"
-        android:inputType="textPassword"
-        app:layout_constraintStart_toStartOf="@+id/txtRcorreo"
-        app:layout_constraintTop_toBottomOf="@+id/txtRcorreo" />
-
     <Button
         android:id="@+id/btnRegistrar"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="49dp"
-        android:layout_marginEnd="36dp"
+        android:layout_marginStart="36dp"
+        android:layout_marginTop="54dp"
         android:text="Registrarse"
-        app:layout_constraintEnd_toEndOf="@+id/txtRclave"
+        app:layout_constraintStart_toStartOf="@+id/txtRclave"
         app:layout_constraintTop_toBottomOf="@+id/txtRclave" />
 
     <EditText
@@ -61,4 +50,17 @@
         android:inputType="textPersonName"
         app:layout_constraintEnd_toEndOf="@+id/txtRnombre"
         app:layout_constraintTop_toBottomOf="@+id/txtRnombre" />
+
+    <EditText
+        android:id="@+id/txtRclave"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="1dp"
+        android:layout_marginTop="30dp"
+        android:ems="10"
+        android:hint="Contraseña"
+        android:inputType="textPersonName"
+        app:layout_constraintStart_toStartOf="@+id/txtRcorreo"
+        app:layout_constraintTop_toBottomOf="@+id/txtRcorreo" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

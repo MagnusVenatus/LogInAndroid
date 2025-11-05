@@ -46,23 +46,38 @@ public class principal extends AppCompatActivity {
         }
         return user.getEmail();
     }
-    private void verUsuario(){
+    private void verUsuario() {
         TextView datos = findViewById(R.id.lblver);
-        TextView tabla = findViewById(R.id.lblTabla);
+
         db.collection("usuarios")
                 .get()
                 .addOnCompleteListener(new OnCompleteListener<QuerySnapshot>() {
                     @Override
                     public void onComplete(@NonNull Task<QuerySnapshot> task) {
-                        if(task.isSuccessful()){
-                            datos.setText("");
-                            for(QueryDocumentSnapshot document : task.getResult()){
-                                Log.d(TAG,document.getId()+ " => " + document.getData());
-                                datos.setText(datos.getText()+" Nombre: "+String.valueOf(document.get("Nombre"))+" Rut: "+ String.valueOf(document.get("Rut"))+
-                                        " Correo: "+ String.valueOf(document.get("Correo"))+" Contraseña: "+ String.valueOf(document.get("Clave")));
+                        if (task.isSuccessful()) {
+                            StringBuilder texto = new StringBuilder(); // StringBuilder para concadenar facil
+
+                            for (QueryDocumentSnapshot document : task.getResult()) {
+                                String nombre = document.getString("Nombre");
+                                String rut = document.getString("Rut");
+                                String correo = document.getString("Correo");
+                                String clave = document.getString("Clave");
+
+                                // Validacion campos nulos
+                                if (nombre != null && rut != null && correo != null && clave != null) {
+                                    texto.append("Nombre: ").append(nombre)
+                                            .append("\nRut: ").append(rut)
+                                            .append("\nCorreo: ").append(correo)
+                                            .append("\nContraseña: ").append(clave)
+                                            .append("\n\n");
+                                } else {
+                                    Log.w(TAG, "Documento con campos nulos: " + document.getId());
+                                }
                             }
+
+                            datos.setText(texto.toString());
                         } else {
-                            Log.w(TAG,"Error getting documents.",task.getException());
+                            Log.w(TAG, "Error getting documents.", task.getException());
                         }
                     }
                 });
