@@ -15,6 +15,7 @@ import android.widget.Toast;
 import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
@@ -22,13 +23,23 @@ import com.google.firebase.firestore.QuerySnapshot;
 
 public class principal extends AppCompatActivity {
     private FirebaseFirestore db = FirebaseFirestore.getInstance();
+    private FirebaseAuth oFirebaseAuth ;
     private static final String TAG = "EmailPassword";
     @Override
+    public void onStart(){
+        super.onStart();
+        FirebaseUser currentUser = oFirebaseAuth.getCurrentUser();
+        if (currentUser !=null){
+            reload();
+        }
+    }
+    private void reload(){}
 
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_principal);
 
+        oFirebaseAuth = FirebaseAuth.getInstance();
         verUsuario();
 
         this.setTitle(getUsuarioActual());
@@ -55,14 +66,7 @@ public class principal extends AppCompatActivity {
     public void cerrarSesion(){
         FirebaseAuth.getInstance().signOut();
     }
-    private String getUsuarioActual(){
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user != null){
-            String name = user.getDisplayName();
-            String uid = user.getUid();
-        }
-        return user.getEmail();
-    }
+
     private void verUsuario() {
         TextView datos = findViewById(R.id.lblver);
 
@@ -115,41 +119,75 @@ public class principal extends AppCompatActivity {
                             .setPositiveButton("Borrar", (dialog2, which2) -> {
                                 String correoIngresado = inputCorreo.getText().toString().trim();
 
-                                if (!correoIngresado.isEmpty()) {
-                                    // Buscar y eliminar por correo
-                                    db.collection("usuarios")
-                                            .whereEqualTo("Correo", correoIngresado)
-                                            .get()
-                                            .addOnCompleteListener(task -> {
-                                                if (task.isSuccessful() && !task.getResult().isEmpty()) {
-                                                    for (QueryDocumentSnapshot document : task.getResult()) {
-                                                        db.collection("usuarios")
-                                                                .document(document.getId())
-                                                                .delete()
-                                                                .addOnSuccessListener(aVoid -> {
-                                                                    Toast.makeText(this, "Usuario eliminado correctamente", Toast.LENGTH_SHORT).show();
-                                                                    verUsuario(); // Actualizar vista
-                                                                    Intent intent = new Intent(principal.this,MainActivity.class);
-                                                                    startActivity(intent);
-                                                                })
-                                                                .addOnFailureListener(e ->
-                                                                        Toast.makeText(this, "Error al eliminar usuario", Toast.LENGTH_SHORT).show()
-                                                                );
-                                                    }
-                                                } else {
-                                                    Toast.makeText(this, "No se encontró un usuario con ese correo", Toast.LENGTH_SHORT).show();
-                                                }
-                                            });
-                                } else {
+                                if (correoIngresado.isEmpty()) {
                                     Toast.makeText(this, "Debe ingresar un correo válido", Toast.LENGTH_SHORT).show();
+                                    return;
                                 }
 
+                                // Validar solo cuenta actual
+                                FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+                                if (user == null || !user.getEmail().equalsIgnoreCase(correoIngresado)) {
+                                    Toast.makeText(this, "Solo puede borrar su propia cuenta", Toast.LENGTH_SHORT).show();
+                                    return;
+                                }
+
+                                // Buscar y eliminar por correo
+                                db.collection("usuarios")
+                                        .whereEqualTo("Correo", correoIngresado)
+                                        .limit(1)
+                                        .get()
+                                        .addOnCompleteListener(task -> {
+                                            if (task.isSuccessful() && !task.getResult().isEmpty()) {
+                                                for (QueryDocumentSnapshot document : task.getResult()) {
+                                                    db.collection("usuarios")
+                                                            .document(document.getId())
+                                                            .delete()
+                                                            .addOnSuccessListener(aVoid -> {
+                                                                if (user != null) {
+                                                                    user.delete()
+                                                                            .addOnSuccessListener(aVoid2 -> {
+                                                                                Toast.makeText(this, "Usuario eliminado correctamente", Toast.LENGTH_SHORT).show();
+                                                                                verUsuario();
+                                                                                FirebaseAuth.getInstance().signOut();
+                                                                                Intent intent = new Intent(principal.this, MainActivity.class);
+                                                                                startActivity(intent);
+                                                                                finish();
+                                                                            })
+                                                                            .addOnFailureListener(e -> {
+                                                                                if (e instanceof FirebaseAuthRecentLoginRequiredException) {
+                                                                                    Toast.makeText(this, "Debe volver a iniciar sesión para eliminar su cuenta", Toast.LENGTH_LONG).show();
+                                                                                } else {
+                                                                                    Toast.makeText(this, "Error al eliminar de Authentication", Toast.LENGTH_SHORT).show();
+                                                                                    Log.e("BORRAR_USUARIO", "Error eliminando de Auth", e);
+                                                                                }
+                                                                            });
+                                                                } else {
+                                                                    Toast.makeText(this, "No se encontró un usuario con ese correo", Toast.LENGTH_SHORT).show();
+                                                                }
+                                                            })
+                                                            .addOnFailureListener(e ->
+                                                                    Toast.makeText(this, "Error al eliminar usuario", Toast.LENGTH_SHORT).show()
+                                                            );
+                                                }
+                                            } else {
+                                                Toast.makeText(this, "No se encontró un usuario con ese correo", Toast.LENGTH_SHORT).show();
+                                            }
+                                        });
                             })
                             .setNegativeButton("Cancelar", null)
                             .show();
-
                 })
                 .setNegativeButton("No", null)
                 .show();
+    }
+
+
+    private String getUsuarioActual(){
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user != null){
+            String name = user.getDisplayName();
+            String uid = user.getUid();
+        }
+        return user.getEmail();
     }
 }

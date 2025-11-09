@@ -47,7 +47,6 @@ public class registrarse extends AppCompatActivity {
         btnReg.setOnClickListener(new View.OnClickListener() {
             public void onClick(View view) {
                 crearRegistro();
-                crearUsuario();
             }
         });
 
@@ -55,6 +54,15 @@ public class registrarse extends AppCompatActivity {
     private void crearRegistro () {
         EditText correo1 = findViewById(R.id.txtRcorreo);
         EditText pass1 = findViewById(R.id.txtRclave);
+
+        String correo = correo1.getText().toString().trim();
+        String clave = pass1.getText().toString().trim();
+
+        if (correo.isEmpty() || clave.isEmpty()) {
+            Toast.makeText(this, "Debe completar todos los campos", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         oFirebaseAuth.createUserWithEmailAndPassword(String.valueOf(correo1.getText()), String.valueOf(pass1.getText()))
                 .addOnCompleteListener(registrarse.this, new OnCompleteListener<AuthResult>() {
                     @Override
@@ -62,10 +70,11 @@ public class registrarse extends AppCompatActivity {
                         if (task.isSuccessful()) {
                             Log.d(TAG, "createUserWithEmail:success");
                             FirebaseUser user = oFirebaseAuth.getCurrentUser();
-                            updateUI(user);
                             Toast.makeText(registrarse.this,
                                     "usuario ha sido creado",
                                     Toast.LENGTH_LONG).show();
+                            crearUsuario();
+                            updateUI(user);
                             onBackPressed();
                         } else {
                             Log.w(TAG, "createUserWithEmail:failure", task.getException());
@@ -88,23 +97,41 @@ public class registrarse extends AppCompatActivity {
         EditText txtCorreo = findViewById(R.id.txtRcorreo);
         EditText txtClave = findViewById(R.id.txtRclave);
 
-        Map<String,Object> user = new HashMap<>();
-        user.put("Nombre",String.valueOf(txtNombre.getText()));
-        user.put("Rut",String.valueOf(txtRut.getText()));
-        user.put("Correo",String.valueOf(txtCorreo.getText()));
-        user.put("Clave",String.valueOf(txtClave.getText()));
+        String correo = txtCorreo.getText().toString().trim();
+
+        if (correo.isEmpty()) {
+            Toast.makeText(this, "Debe ingresar un correo", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         db.collection("usuarios")
-                .add(user)
-                .addOnSuccessListener(new OnSuccessListener<DocumentReference>() {
-                    @Override
-                    public void onSuccess(DocumentReference documentReference) {
-                        Log.d(TAG,"DocumentSnapshot added with ID: " + documentReference.getId());
-                    }
-                })
-                .addOnFailureListener(new OnFailureListener() {
-                    @Override
-                    public void onFailure(@NonNull Exception e) {
-                        Log.w(TAG,"Error cargando documento",e);
+                .whereEqualTo("Correo", correo)
+                .get()
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful()) {
+                        if (!task.getResult().isEmpty()) {
+                            Toast.makeText(this, "Ese correo ya está registrado", Toast.LENGTH_SHORT).show();
+                        } else {
+                            // Paso 2: Crear usuario si el correo no existe
+                            Map<String, Object> user = new HashMap<>();
+                            user.put("Nombre", txtNombre.getText().toString());
+                            user.put("Rut", txtRut.getText().toString());
+                            user.put("Correo", correo);
+                            user.put("Clave", txtClave.getText().toString());
+
+                            db.collection("usuarios")
+                                    .add(user)
+                                    .addOnSuccessListener(ref -> {
+                                        Toast.makeText(this, "Usuario registrado correctamente", Toast.LENGTH_SHORT).show();
+                                        Log.d(TAG, "Usuario creado con ID: " + ref.getId());
+                                    })
+                                    .addOnFailureListener(e -> {
+                                        Toast.makeText(this, "Error al registrar usuario", Toast.LENGTH_SHORT).show();
+                                        Log.w(TAG, "Error creando documento", e);
+                                    });
+                        }
+                    } else {
+                        Toast.makeText(this, "Error accediendo a la base de datos", Toast.LENGTH_SHORT).show();
                     }
                 });
     }
